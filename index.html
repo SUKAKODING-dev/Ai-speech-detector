@@ -1,0 +1,161 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Speech Detector 2.0</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:25px 15px;
+ font-family:Arial,sans-serif;
+ background:linear-gradient(135deg,#10152f,#202d55);
+ color:white;min-height:100vh;
+}
+.container{
+ max-width:650px;margin:auto;
+ background:#202b49;padding:25px;
+ border-radius:22px;
+ box-shadow:0 15px 40px #0005;
+}
+h1{text-align:center;margin-bottom:5px}
+.sub{text-align:center;color:#b7c5e8}
+.status{
+ text-align:center;margin:25px 0;
+ color:#70e5b0;font-weight:bold;
+}
+select,button{
+ width:100%;padding:14px;margin:8px 0;
+ border:0;border-radius:12px;font-size:16px;
+}
+select{background:#344467;color:white}
+button{font-weight:bold;cursor:pointer}
+.start{background:#36d69a;color:#102b2a}
+.stop{background:#ff647c;color:white}
+.clear{background:#52658d;color:white}
+.panel{
+ background:#111b33;padding:18px;
+ border-radius:14px;margin-top:15px;
+ min-height:100px;line-height:1.6;
+ overflow-wrap:anywhere;
+}
+.label{color:#8fa9db;font-size:13px}
+#finalText{color:#fff}
+#liveText{color:#a9c8ff}
+.footer{text-align:center;color:#91a1c5;font-size:12px;margin-top:22px}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🎙️ AI Speech Detector</h1>
+<p class="sub">Ubah ucapan menjadi tulisan secara langsung</p>
+
+<div class="status" id="status">● Siap digunakan</div>
+
+<label for="language">Pilih bahasa:</label>
+<select id="language">
+<option value="id-ID">Bahasa Indonesia</option>
+<option value="en-US">English</option>
+</select>
+
+<button class="start" id="start">▶ MULAI BERBICARA</button>
+<button class="stop" id="stop">■ BERHENTI</button>
+<button class="clear" id="clear">🗑 HAPUS TEKS</button>
+
+<div class="panel">
+<div class="label">⚡ TEKS LANGSUNG</div>
+<div id="liveText">Ucapanmu akan muncul di sini...</div>
+</div>
+
+<div class="panel">
+<div class="label">📝 HASIL AKHIR</div>
+<div id="finalText">Belum ada hasil.</div>
+</div>
+
+<p class="footer">
+AI Speech Detector 2.0 · Mikrofon hanya aktif setelah kamu menekan Mulai.
+</p>
+</div>
+
+<script>
+const SpeechRecognition =
+ window.SpeechRecognition || window.webkitSpeechRecognition;
+
+const statusEl = document.getElementById("status");
+const liveText = document.getElementById("liveText");
+const finalText = document.getElementById("finalText");
+const language = document.getElementById("language");
+
+let recognition;
+let finalResult = "";
+let running = false;
+
+if (!SpeechRecognition) {
+ statusEl.textContent =
+ "Browser belum mendukung Speech Recognition.";
+ document.getElementById("start").disabled = true;
+} else {
+ recognition = new SpeechRecognition();
+ recognition.continuous = true;
+ recognition.interimResults = true;
+
+ recognition.onstart = () => {
+  running = true;
+  statusEl.textContent = "● Sedang mendengarkan...";
+ };
+
+ recognition.onresult = (event) => {
+  let interim = "";
+
+  for (let i = event.resultIndex; i < event.results.length; i++) {
+   const transcript = event.results[i][0].transcript;
+
+   if (event.results[i].isFinal) {
+    finalResult += transcript + " ";
+   } else {
+    interim += transcript;
+   }
+  }
+
+  liveText.textContent = interim || "Menunggu ucapan...";
+  finalText.textContent = finalResult || "Belum ada hasil.";
+ };
+
+ recognition.onerror = (event) => {
+  statusEl.textContent = "Kesalahan: " + event.error;
+ };
+
+ recognition.onend = () => {
+  running = false;
+  statusEl.textContent = "● Selesai / tidak mendengarkan";
+  liveText.textContent = "Tekan Mulai untuk berbicara lagi.";
+ };
+}
+
+document.getElementById("start").onclick = () => {
+ if (!recognition || running) return;
+ recognition.lang = language.value;
+ try {
+  recognition.start();
+ } catch (e) {
+  statusEl.textContent = "Tidak bisa memulai. Coba lagi.";
+ }
+};
+
+document.getElementById("stop").onclick = () => {
+ if (recognition && running) recognition.stop();
+};
+
+document.getElementById("clear").onclick = () => {
+ finalResult = "";
+ liveText.textContent = "Ucapanmu akan muncul di sini...";
+ finalText.textContent = "Belum ada hasil.";
+};
+
+language.onchange = () => {
+ if (recognition && running) recognition.stop();
+};
+</script>
+</body>
+</html>
